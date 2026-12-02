@@ -10,6 +10,7 @@ namespace {
 	IGameInputDevice* keyboard = nullptr;
 	std::vector<GameInputKeyState> heldKeys;
 	std::array<bool, 256> currentKeys = {};
+	std::array<bool, 256> previousKeys = {};
 	void ReadKeys()
 	{
 		IGameInputReading* reading = nullptr;
@@ -20,7 +21,6 @@ namespace {
 		int count = reading->GetKeyState((int)heldKeys.size(), heldKeys.data());
 		for (int i = 0; i < count; ++i)
 			currentKeys[heldKeys[i].virtualKey] = true;
-		reading->Release();
 	}
 	
 }
@@ -42,6 +42,7 @@ bool Input::Initialize(HWND hWnd)
 
 void Input::Update()
 {
+	previousKeys = currentKeys;
 	currentKeys.fill(false);
 	if (!api || GetForegroundWindow() != window) {
 		return;
@@ -67,4 +68,16 @@ bool Input::IsKey(int keyCode)
 {
 	if (keyCode < 0 || keyCode >= 256) return false;
 	return currentKeys[keyCode];
+}
+
+bool Input::IsKeyDown(int keyCode)
+{
+	if (keyCode < 0 || keyCode >= 256) return false;
+	return currentKeys[keyCode] && !previousKeys[keyCode];
+}
+
+bool Input::IsKeyUp(int keyCode)
+{
+	if (keyCode < 0 || keyCode >= 256) return false;
+	return !currentKeys[keyCode] && previousKeys[keyCode];
 }
