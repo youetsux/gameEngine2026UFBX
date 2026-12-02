@@ -177,6 +177,7 @@
     <ClCompile Include="Engine\Transform.cpp" />
     <ClCompile Include="Engine\ufbx.c" />
     <ClCompile Include="gameWindow.cpp" />
+    <ClCompile Include="Input.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Engine\Camera.h" />
@@ -189,6 +190,7 @@
     <ClInclude Include="Engine\ufbx.h" />
     <ClInclude Include="framework.h" />
     <ClInclude Include="gameWindow.h" />
+    <ClInclude Include="Input.h" />
     <ClInclude Include="Resource.h" />
     <ClInclude Include="targetver.h" />
   </ItemGroup>

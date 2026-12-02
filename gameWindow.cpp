@@ -14,6 +14,8 @@
 #include "Engine\\Transform.h"
 #include "Engine\\Fbx.h"
 
+#include "Input.h"
+
 
 //#pragma comment(lib, "d3d11.lib")
 
@@ -70,6 +72,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
         return -1;
     }
 
+
+
     Transform diceTransform;
     diceTransform.rotate_ = { 0, 0, 0 };
 
@@ -77,6 +81,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     // メイン メッセージ ループ:
     while (msg.message != WM_QUIT)
     {
+      
 		if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
 		{
 			TranslateMessage(&msg);
@@ -84,16 +89,24 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 		}
 		else
 		{
-            Camera::SetPosition(XMVectorSet(0, 0, -3, 0)); //カメラの位置
+            Camera::SetPosition(XMVectorSet(0, 0, -2, 0)); //カメラの位置
             Camera::SetTarget(XMVectorSet(0, 0, 0, 0));    //カメラの焦点
+            
+            Input::Update();
             Camera::Update();
 
+
             // 角度は度で指定する。値を更新してから行列を計算する。
-            diceTransform.rotate_.y += 0.5f;          
-            diceTransform.Calculation();
-
+            if (Input::IsKey(VK_LEFT)) {
+                diceTransform.rotate_.y += 0.5f;
+                diceTransform.Calculation();
+            }
+            if (Input::IsKey(VK_RIGHT)) {
+                diceTransform.rotate_.y -= 0.5f;
+                diceTransform.Calculation();
+            }
             Direct3D::BeginDraw();
-
+            
 			myModel.Draw(diceTransform);
 
             Direct3D::EndDraw();   // 描画終了
@@ -164,7 +177,7 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    Direct3D::Initialize(windowWidth, windowHeight, hWnd); // Direct3D 11 の初期化
    Camera::Initialize(); // カメラの初期化
-
+   HRESULT hr = Input::Initialize(hWnd);
    return TRUE;
 }
 
