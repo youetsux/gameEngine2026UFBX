@@ -97,11 +97,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 
             // 角度は度で指定する。値を更新してから行列を計算する。
-            if (Input::IsKey(VK_LEFT)) {
+            if (Input::Key::IsPressed(VK_LEFT)) {
                 diceTransform.rotate_.y += 0.5f;
                 diceTransform.Calculation();
             }
-            if (Input::IsKey(VK_RIGHT)) {
+            if (Input::Key::IsPressed(VK_RIGHT)) {
                 diceTransform.rotate_.y -= 0.5f;
                 diceTransform.Calculation();
             }
