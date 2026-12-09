@@ -105,6 +105,40 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                 diceTransform.rotate_.y -= 0.5f;
                 diceTransform.Calculation();
             }
+           
+			XMFLOAT3 move = Input::Mouse::GetMove();
+   //         diceTransform.rotate_.y += move.x * 0.5f;
+   //         diceTransform.rotate_.x += move.y * 0.5f;
+   //         diceTransform.Calculation();
+
+            if (Input::Mouse::IsPressed(Input::Mouse::LEFT))
+            {
+                diceTransform.rotate_.y += move.x * 0.5f;
+                diceTransform.rotate_.x += move.y * 0.5f;
+                diceTransform.Calculation();
+            }
+            if (Input::Mouse::IsPressed(Input::Mouse::RIGHT))
+            {
+                diceTransform.position_.x += move.x * 0.01f;
+                diceTransform.position_.y -= move.y * 0.01f;
+                diceTransform.Calculation();
+            }
+
+			if (move.z > 0)
+			{
+                diceTransform.scale_.x += 0.1f;
+                diceTransform.scale_.y += 0.1f;
+				diceTransform.scale_.z += 0.1f;
+				diceTransform.Calculation();
+			}
+			else if (move.z < 0)
+			{
+				diceTransform.scale_.x -= 0.1f;
+				diceTransform.scale_.y -= 0.1f;
+				diceTransform.scale_.z -= 0.1f;
+				diceTransform.Calculation();
+			}
+
             Direct3D::BeginDraw();
             
 			myModel.Draw(diceTransform);
@@ -177,7 +211,9 @@ BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 
    Direct3D::Initialize(windowWidth, windowHeight, hWnd); // Direct3D 11 ‚Ì‰Šú‰»
    Camera::Initialize(); // ƒJƒƒ‰‚Ì‰Šú‰»
-   HRESULT hr = Input::Initialize(hWnd);
+   Input::Initialize(hWnd);
+
+
    return TRUE;
 }
 
