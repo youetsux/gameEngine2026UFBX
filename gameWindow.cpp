@@ -20,14 +20,14 @@
 //#pragma comment(lib, "d3d11.lib")
 
 namespace {
-  
+
     // グローバル変数:
     HINSTANCE hInst;                                // 現在のインターフェイス
     WCHAR szTitle[MAX_LOADSTRING];                  // タイトル バーのテキスト
     WCHAR szWindowClass[MAX_LOADSTRING];            // メイン ウィンドウ クラス名
-	const int WINDOW_WIDTH = 800;                          // ウィンドウの幅
-	const int WINDOW_HEIGHT = 600;                          // ウィンドウの高さ
-	RECT WIN_RECT = { 0, 0, WINDOW_WIDTH, WINDOW_HEIGHT }; // ウィンドウの矩形
+    const int WINDOW_WIDTH = 800;                          // ウィンドウの幅
+    const int WINDOW_HEIGHT = 600;                          // ウィンドウの高さ
+    RECT WIN_RECT = { 0, 0, WINDOW_WIDTH, WINDOW_HEIGHT }; // ウィンドウの矩形
 
 }
 
@@ -38,9 +38,9 @@ LRESULT CALLBACK    WndProc(HWND, UINT, WPARAM, LPARAM);
 INT_PTR CALLBACK    About(HWND, UINT, WPARAM, LPARAM);
 
 int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
-                     _In_opt_ HINSTANCE hPrevInstance,
-                     _In_ LPWSTR    lpCmdLine,
-                     _In_ int       nCmdShow)
+    _In_opt_ HINSTANCE hPrevInstance,
+    _In_ LPWSTR    lpCmdLine,
+    _In_ int       nCmdShow)
 {
     UNREFERENCED_PARAMETER(hPrevInstance);
     UNREFERENCED_PARAMETER(lpCmdLine);
@@ -54,7 +54,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 
     // アプリケーション初期化の実行:
-    if (!InitInstance (hInstance, nCmdShow))
+    if (!InitInstance(hInstance, nCmdShow))
     {
         return FALSE;
     }
@@ -81,17 +81,17 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     // メイン メッセージ ループ:
     while (msg.message != WM_QUIT)
     {
-      
-		if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
-		{
-			TranslateMessage(&msg);
-			DispatchMessage(&msg);
-		}
-		else
-		{
+
+        if (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+        {
+            TranslateMessage(&msg);
+            DispatchMessage(&msg);
+        }
+        else
+        {
             Camera::SetPosition(XMVectorSet(0, 0, -2, 0)); //カメラの位置
             Camera::SetTarget(XMVectorSet(0, 0, 0, 0));    //カメラの焦点
-            
+
             Input::Update();
             Camera::Update();
 
@@ -105,11 +105,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                 diceTransform.rotate_.y -= 0.5f;
                 diceTransform.Calculation();
             }
-           
-			XMFLOAT3 move = Input::Mouse::GetMove();
-   //         diceTransform.rotate_.y += move.x * 0.5f;
-   //         diceTransform.rotate_.x += move.y * 0.5f;
-   //         diceTransform.Calculation();
+
+            XMFLOAT3 move = Input::Mouse::GetMove();
+            //         diceTransform.rotate_.y += move.x * 0.5f;
+            //         diceTransform.rotate_.x += move.y * 0.5f;
+            //         diceTransform.Calculation();
 
             if (Input::Mouse::IsPressed(Input::Mouse::LEFT))
             {
@@ -124,33 +124,69 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
                 diceTransform.Calculation();
             }
 
-			if (move.z > 0)
-			{
+            if (move.z > 0)
+            {
                 diceTransform.scale_.x += 0.1f;
                 diceTransform.scale_.y += 0.1f;
-				diceTransform.scale_.z += 0.1f;
-				diceTransform.Calculation();
-			}
-			else if (move.z < 0)
-			{
-				diceTransform.scale_.x -= 0.1f;
-				diceTransform.scale_.y -= 0.1f;
-				diceTransform.scale_.z -= 0.1f;
-				diceTransform.Calculation();
-			}
+                diceTransform.scale_.z += 0.1f;
+                diceTransform.Calculation();
+            }
+            else if (move.z < 0)
+            {
+                diceTransform.scale_.x -= 0.1f;
+                diceTransform.scale_.y -= 0.1f;
+                diceTransform.scale_.z -= 0.1f;
+                diceTransform.Calculation();
+            }
+
+            // Aボタンを押している間 0.5rad/s で回転する
+            if (Input::Pad::IsPressed(GameInputGamepadA))
+            {
+                diceTransform.rotate_.y += 0.5f;
+                diceTransform.Calculation();
+            }
+
+            // Bボタンを押した瞬間 リセット
+            if (Input::Pad::IsDown(GameInputGamepadB))
+            {
+                diceTransform.rotate_.y = 0.0f;
+                diceTransform.Calculation();
+            }
+
+            // Xボタンを離した瞬間　９０度回転
+            if (Input::Pad::IsUp(GameInputGamepadX))
+            {
+                diceTransform.rotate_.y += 90.0f;
+                diceTransform.Calculation();
+            }
+
+            XMFLOAT3 stick = Input::Pad::GetStickL();
+
+            diceTransform.rotate_.y += stick.x * 2.0f;
+            diceTransform.rotate_.x += stick.y * 2.0f;
+
+            wchar_t title[160];
+            swprintf_s(title,
+                L"Stick X=%.4f  Y=%.4f    回転 X=%.3f  Y=%.3f",
+                stick.x, stick.y,
+                diceTransform.rotate_.x, diceTransform.rotate_.y);
+
+            SetWindowTextW(FindWindowW(szWindowClass, nullptr), title);
+
+            diceTransform.Calculation();
 
             Direct3D::BeginDraw();
-            
-			myModel.Draw(diceTransform);
+
+            myModel.Draw(diceTransform);
 
             Direct3D::EndDraw();   // 描画終了
 
-		}
+        }
     }
 
-	Direct3D::Release(); // Direct3D 11 の解放
+    Direct3D::Release(); // Direct3D 11 の解放
 
-    return (int) msg.wParam;
+    return (int)msg.wParam;
 }
 
 
@@ -166,17 +202,17 @@ ATOM MyRegisterClass(HINSTANCE hInstance)
 
     wcex.cbSize = sizeof(WNDCLASSEX);
 
-    wcex.style          = CS_HREDRAW | CS_VREDRAW;
-    wcex.lpfnWndProc    = WndProc;
-    wcex.cbClsExtra     = 0;
-    wcex.cbWndExtra     = 0;
-    wcex.hInstance      = hInstance;
-    wcex.hIcon          = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_GAMEWINDOW));
-    wcex.hCursor        = LoadCursor(nullptr, IDC_CROSS);
-    wcex.hbrBackground  = (HBRUSH)(COLOR_WINDOW+1);
+    wcex.style = CS_HREDRAW | CS_VREDRAW;
+    wcex.lpfnWndProc = WndProc;
+    wcex.cbClsExtra = 0;
+    wcex.cbWndExtra = 0;
+    wcex.hInstance = hInstance;
+    wcex.hIcon = LoadIcon(hInstance, MAKEINTRESOURCE(IDI_GAMEWINDOW));
+    wcex.hCursor = LoadCursor(nullptr, IDC_CROSS);
+    wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wcex.lpszMenuName = nullptr;
-    wcex.lpszClassName  = szWindowClass;
-    wcex.hIconSm        = LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
+    wcex.lpszClassName = szWindowClass;
+    wcex.hIconSm = LoadIcon(wcex.hInstance, MAKEINTRESOURCE(IDI_SMALL));
 
     return RegisterClassExW(&wcex);
 }
@@ -193,28 +229,28 @@ ATOM MyRegisterClass(HINSTANCE hInstance)
 //
 BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
-   hInst = hInstance; // グローバル変数にインスタンス ハンドルを格納する
-   AdjustWindowRect(&WIN_RECT, WS_OVERLAPPEDWINDOW, FALSE); // ウィンドウの矩形を調整する
-   int windowWidth = WIN_RECT.right - WIN_RECT.left; // 調整後のウィンドウの幅を計算する
-   int windowHeight = WIN_RECT.bottom - WIN_RECT.top; // 調整後のウィンドウの高さを計算する
-   
-   HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
-      0, 0, windowWidth, windowHeight, nullptr, nullptr, hInstance, nullptr);
+    hInst = hInstance; // グローバル変数にインスタンス ハンドルを格納する
+    AdjustWindowRect(&WIN_RECT, WS_OVERLAPPEDWINDOW, FALSE); // ウィンドウの矩形を調整する
+    int windowWidth = WIN_RECT.right - WIN_RECT.left; // 調整後のウィンドウの幅を計算する
+    int windowHeight = WIN_RECT.bottom - WIN_RECT.top; // 調整後のウィンドウの高さを計算する
 
-   if (!hWnd)
-   {
-      return FALSE;
-   }
+    HWND hWnd = CreateWindowW(szWindowClass, szTitle, WS_OVERLAPPEDWINDOW,
+        0, 0, windowWidth, windowHeight, nullptr, nullptr, hInstance, nullptr);
 
-   ShowWindow(hWnd, nCmdShow);
-   UpdateWindow(hWnd);
+    if (!hWnd)
+    {
+        return FALSE;
+    }
 
-   Direct3D::Initialize(windowWidth, windowHeight, hWnd); // Direct3D 11 の初期化
-   Camera::Initialize(); // カメラの初期化
-   Input::Initialize(hWnd);
+    ShowWindow(hWnd, nCmdShow);
+    UpdateWindow(hWnd);
+
+    Direct3D::Initialize(windowWidth, windowHeight, hWnd); // Direct3D 11 の初期化
+    Camera::Initialize(); // カメラの初期化
+    Input::Initialize(hWnd);
 
 
-   return TRUE;
+    return TRUE;
 }
 
 //
@@ -232,30 +268,30 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     switch (message)
     {
     case WM_COMMAND:
+    {
+        int wmId = LOWORD(wParam);
+        // 選択されたメニューの解析:
+        switch (wmId)
         {
-            int wmId = LOWORD(wParam);
-            // 選択されたメニューの解析:
-            switch (wmId)
-            {
-            case IDM_ABOUT:
-                DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
-                break;
-            case IDM_EXIT:
-                DestroyWindow(hWnd);
-                break;
-            default:
-                return DefWindowProc(hWnd, message, wParam, lParam);
-            }
+        case IDM_ABOUT:
+            DialogBox(hInst, MAKEINTRESOURCE(IDD_ABOUTBOX), hWnd, About);
+            break;
+        case IDM_EXIT:
+            DestroyWindow(hWnd);
+            break;
+        default:
+            return DefWindowProc(hWnd, message, wParam, lParam);
         }
-        break;
+    }
+    break;
     case WM_PAINT:
-        {
-            PAINTSTRUCT ps;
-            HDC hdc = BeginPaint(hWnd, &ps);
-            // TODO: HDC を使用する描画コードをここに追加してください...
-            EndPaint(hWnd, &ps);
-        }
-        break;
+    {
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(hWnd, &ps);
+        // TODO: HDC を使用する描画コードをここに追加してください...
+        EndPaint(hWnd, &ps);
+    }
+    break;
     case WM_DESTROY:
         PostQuitMessage(0);
         break;

@@ -2,6 +2,8 @@
 #include <GameInput.h>
 #include <array>
 #include <vector>
+#include <mutex>
+
 #pragma comment(lib, "gameinput.lib")
 
 
@@ -9,6 +11,7 @@ namespace {
 	HWND window = nullptr;
 	IGameInput* api = nullptr;
 	//IGameInputDevice* keyboard = nullptr;
+	const float DEAD_ZONE = 0.2f;// ゲームパッドのスティックのデッドゾーン（0.0～1.0）
 	using namespace DirectX;
 }
 
@@ -28,7 +31,7 @@ namespace Input::Key
 		if (FAILED(hr)) return;
 
 		heldKeys.resize(reading->GetKeyCount());
-		if (heldKeys.empty() == false){
+		if (heldKeys.empty() == false) {
 			int count = reading->GetKeyState((int)heldKeys.size(), heldKeys.data());
 			for (int i = 0; i < count; ++i)
 				currentKeys[heldKeys[i].virtualKey] = true;
@@ -87,14 +90,14 @@ namespace Input::Mouse
 			haveMouse = false;
 			return;
 		}
-		
+
 		POINT point = {};
 		if (GetCursorPos(&point) && ScreenToClient(window, &point))
 		{
 			mousePos_ = XMFLOAT3((float)point.x, (float)point.y, 0.0f);// マウスの位置を更新
 		}
 
-		
+
 		IGameInputReading* reading = nullptr;
 		GameInputMouseState state = {};
 		HRESULT hr = api->GetCurrentReading(GameInputKindMouse, nullptr, &reading);
@@ -127,7 +130,7 @@ namespace Input::Mouse
 		{
 			return false;
 		}
-		
+
 	}
 
 	bool IsDown(GameInputMouseButtons button)
@@ -166,6 +169,173 @@ namespace Input::Mouse
 }
 
 
+
+
+namespace Input::Pad
+{
+	static IGameInputDevice* devices[MAX_COUNT] = {};
+	static GameInputGamepadState current[MAX_COUNT] = {};
+	static GameInputGamepadState previous[MAX_COUNT] = {};
+	static bool changed[MAX_COUNT] = {};
+	static std::mutex deviceMutex;
+	static GameInputCallbackToken token = {};
+	static bool registered = false;
+
+	static void CALLBACK DeviceChanged(GameInputCallbackToken, void*, IGameInputDevice* device,
+		uint64_t, GameInputDeviceStatus status, GameInputDeviceStatus)
+	{
+		std::lock_guard<std::mutex> lock(deviceMutex);
+		for (int i = 0; i < MAX_COUNT; ++i)
+		{
+			if (devices[i] != device) continue;
+			if ((status & GameInputDeviceConnected) == 0)
+			{
+				devices[i]->Release();
+				devices[i] = nullptr;
+				changed[i] = true;
+			}
+			return;
+		}
+		if ((status & GameInputDeviceConnected) == 0) return;
+		// 新しく接続された機器を空いている番号に登録する。
+		for (int i = 0; i < MAX_COUNT; ++i)
+		{
+			if (devices[i] != nullptr) continue;
+			device->AddRef();
+			devices[i] = device;
+			changed[i] = true;
+			return;
+		}
+	}
+
+	static bool Initialize()
+	{
+		HRESULT hr = api->RegisterDeviceCallback(nullptr, GameInputKindGamepad,
+			GameInputDeviceConnected, GameInputBlockingEnumeration, nullptr, DeviceChanged, &token);
+		registered = SUCCEEDED(hr);
+		return registered;
+	}
+
+	static void Read(bool active)
+	{
+		std::lock_guard<std::mutex> lock(deviceMutex);
+		for (int i = 0; i < MAX_COUNT; ++i)
+		{
+			previous[i] = current[i];
+			current[i] = {};
+			if (changed[i] || !active)
+			{
+				previous[i] = {};
+				changed[i] = false;
+			}
+			if (!active || devices[i] == nullptr) continue;
+			IGameInputReading* reading = nullptr;
+			HRESULT hr = api->GetCurrentReading(GameInputKindGamepad, devices[i], &reading);
+			if (FAILED(hr)) continue;
+			reading->GetGamepadState(&current[i]);
+			reading->Release();
+		}
+	}
+
+	static void Reset()
+	{
+		if (registered)
+		{
+			api->UnregisterCallback(token, UINT64_MAX);
+			registered = false;
+		}
+		for (int i = 0; i < MAX_COUNT; ++i)
+		{
+			if (devices[i] != nullptr)
+			{
+				devices[i]->Release();
+				devices[i] = nullptr;
+			}
+			current[i] = {};
+			previous[i] = {};
+			changed[i] = false;
+		}
+	}
+
+	int GetCount()
+	{
+		std::lock_guard<std::mutex> lock(deviceMutex);
+		int count = 0;
+		for (int i = 0; i < MAX_COUNT; ++i)
+		{
+			if (devices[i] != nullptr) ++count;
+		}
+		return count;
+	}
+
+	bool IsConnected(int id)
+	{
+		if (id < 0 || id >= MAX_COUNT) return false;
+		std::lock_guard<std::mutex> lock(deviceMutex);
+		return devices[id] != nullptr;
+	}
+
+	bool IsPressed(GameInputGamepadButtons button, int id)
+	{
+		if (id < 0 || id >= MAX_COUNT) return false;
+		bool now = (current[id].buttons & button) != 0;
+		return now;
+	}
+
+	bool IsDown(GameInputGamepadButtons button, int id)
+	{
+		if (id < 0 || id >= MAX_COUNT) return false;
+		bool now = (current[id].buttons & button) != 0;
+		bool before = (previous[id].buttons & button) != 0;
+		return now && !before;
+	}
+
+	bool IsUp(GameInputGamepadButtons button, int id)
+	{
+		if (id < 0 || id >= MAX_COUNT) return false;
+		bool now = (current[id].buttons & button) != 0;
+		bool before = (previous[id].buttons & button) != 0;
+		return !now && before;
+	}
+
+	XMFLOAT3 GetStickL(int id)
+	{
+		if (id < 0 || id >= MAX_COUNT) return {};
+		float x = current[id].leftThumbstickX;
+		float y = current[id].leftThumbstickY;
+
+		//// 動作確認用。デッドゾーンを適用する前の値を表示する
+		//wchar_t title[128];
+		//swprintf_s(title, L"左スティック   X = %.3f   Y = %.3f", x, y);
+		//SetWindowTextW(window, title);
+
+		if (x * x + y * y < DEAD_ZONE * DEAD_ZONE)
+			return { 0,0,0 };
+		return XMFLOAT3(x, y, 0);
+	}
+
+	float GetTriggerL(int id)
+	{
+		if (id < 0 || id >= MAX_COUNT) return 0;
+		return current[id].leftTrigger;
+	}
+
+	XMFLOAT3 GetStickR(int id)
+	{
+		if (id < 0 || id >= MAX_COUNT) return {};
+		float x = current[id].rightThumbstickX;
+		float y = current[id].rightThumbstickY;
+		if (x * x + y * y < DEAD_ZONE * DEAD_ZONE) return { 0,0,0 };
+		return XMFLOAT3(x, y, 0);
+	}
+
+	float GetTriggerR(int id)
+	{
+		if (id < 0 || id >= MAX_COUNT) return 0;
+		return current[id].rightTrigger;
+	}
+}
+
 bool Input::Initialize(HWND hWnd)
 {
 	Input::Release();
@@ -173,6 +343,12 @@ bool Input::Initialize(HWND hWnd)
 	HRESULT hr = GameInputCreate(&api);
 
 	if (FAILED(hr)) {
+		Input::Release();
+		return false;
+	}
+	//　12/10追加
+	if (!Pad::Initialize())
+	{
 		Input::Release();
 		return false;
 	}
@@ -191,13 +367,14 @@ void Input::Update()
 	}
 	Key::Read(active);
 	Mouse::Read(active);
-	//Pad::Read(active);
+	Pad::Read(active); // 12/10追加
 }
 
 void Input::Release()
 {
 	Key::Reset();
 	Mouse::Reset();
+	Pad::Reset(); // 12/10追加
 
 	if (api) {
 		api->Release();
