@@ -16,6 +16,8 @@
 
 #include "Input.h"
 
+#include "Player.h"
+
 
 //#pragma comment(lib, "d3d11.lib")
 
@@ -28,7 +30,7 @@ namespace {
     const int WINDOW_WIDTH = 800;                          // ウィンドウの幅
     const int WINDOW_HEIGHT = 600;                          // ウィンドウの高さ
     RECT WIN_RECT = { 0, 0, WINDOW_WIDTH, WINDOW_HEIGHT }; // ウィンドウの矩形
-
+	Player* player = nullptr;
 }
 
 // このコード モジュールに含まれる関数の宣言を転送します:
@@ -64,19 +66,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
     MSG msg = {};
 
-    Fbx myModel;
-    HRESULT hr = myModel.Load("Assets\\Oden.fbx");
-    if (FAILED(hr))
-    {
-        MessageBoxA(nullptr, "Failed to load FBX file.", "Error", MB_OK | MB_ICONERROR);
-        return -1;
-    }
 
-
-
-    Transform diceTransform;
-    diceTransform.rotate_ = { 0, 0, 0 };
-
+	player = new Player(nullptr, "Player");
+	player->Initialize();// プレイヤーの初期化=Fbxモデルの読み込み
 
     // メイン メッセージ ループ:
     while (msg.message != WM_QUIT)
@@ -94,90 +86,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
             Input::Update();
             Camera::Update();
+            player->Update();
 
-
-            // 角度は度で指定する。値を更新してから行列を計算する。
-            if (Input::Key::IsPressed(VK_LEFT)) {
-                diceTransform.rotate_.y += 0.5f;
-                diceTransform.Calculation();
-            }
-            if (Input::Key::IsPressed(VK_RIGHT)) {
-                diceTransform.rotate_.y -= 0.5f;
-                diceTransform.Calculation();
-            }
-
-            XMFLOAT3 move = Input::Mouse::GetMove();
-            //         diceTransform.rotate_.y += move.x * 0.5f;
-            //         diceTransform.rotate_.x += move.y * 0.5f;
-            //         diceTransform.Calculation();
-
-            if (Input::Mouse::IsPressed(Input::Mouse::LEFT))
-            {
-                diceTransform.rotate_.y += move.x * 0.5f;
-                diceTransform.rotate_.x += move.y * 0.5f;
-                diceTransform.Calculation();
-            }
-            if (Input::Mouse::IsPressed(Input::Mouse::RIGHT))
-            {
-                diceTransform.position_.x += move.x * 0.01f;
-                diceTransform.position_.y -= move.y * 0.01f;
-                diceTransform.Calculation();
-            }
-
-            if (move.z > 0)
-            {
-                diceTransform.scale_.x += 0.1f;
-                diceTransform.scale_.y += 0.1f;
-                diceTransform.scale_.z += 0.1f;
-                diceTransform.Calculation();
-            }
-            else if (move.z < 0)
-            {
-                diceTransform.scale_.x -= 0.1f;
-                diceTransform.scale_.y -= 0.1f;
-                diceTransform.scale_.z -= 0.1f;
-                diceTransform.Calculation();
-            }
-
-            // Aボタンを押している間 0.5rad/s で回転する
-            if (Input::Pad::IsPressed(GameInputGamepadA))
-            {
-                diceTransform.rotate_.y += 0.5f;
-                diceTransform.Calculation();
-            }
-
-            // Bボタンを押した瞬間 リセット
-            if (Input::Pad::IsDown(GameInputGamepadB))
-            {
-                diceTransform.rotate_.y = 0.0f;
-                diceTransform.Calculation();
-            }
-
-            // Xボタンを離した瞬間　９０度回転
-            if (Input::Pad::IsUp(GameInputGamepadX))
-            {
-                diceTransform.rotate_.y += 90.0f;
-                diceTransform.Calculation();
-            }
-
-            XMFLOAT3 stick = Input::Pad::GetStickL();
-
-            diceTransform.rotate_.y += stick.x * 2.0f;
-            diceTransform.rotate_.x += stick.y * 2.0f;
-
-            wchar_t title[160];
-            swprintf_s(title,
-                L"Stick X=%.4f  Y=%.4f    回転 X=%.3f  Y=%.3f",
-                stick.x, stick.y,
-                diceTransform.rotate_.x, diceTransform.rotate_.y);
-
-            SetWindowTextW(FindWindowW(szWindowClass, nullptr), title);
-
-            diceTransform.Calculation();
+   
 
             Direct3D::BeginDraw();
 
-            myModel.Draw(diceTransform);
+			player->Draw();
 
             Direct3D::EndDraw();   // 描画終了
 
