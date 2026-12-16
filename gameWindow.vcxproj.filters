@@ -65,6 +65,7 @@
     </ClCompile>
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="Engine\GameObject.cpp" />
+    <ClCompile Include="RootObject.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="framework.h" />
@@ -100,5 +101,6 @@
     </ClInclude>
     <ClInclude Include="Engine\GameObject.h" />
     <ClInclude Include="Player.h" />
+    <ClInclude Include="RootObject.h" />
   </ItemGroup>
 </Project>

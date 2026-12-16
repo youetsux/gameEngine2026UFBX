@@ -12,13 +12,34 @@ public:
 	GameObject(GameObject* parent, const std::string& name);
 	virtual ~GameObject();
 
-	virtual void Initialize() = 0;//ç´”ç²‹ä»®æƒ³é–¢æ•°
+	virtual void Initialize() = 0;//ƒˆ‰¼‘zŠÖ”
 	virtual void Update() = 0;
 	virtual void Draw() = 0;
 	virtual void Release() = 0;
 protected:
-	std::list<GameObject*> childList_;//å­ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã®ãƒªã‚¹ãƒˆ
-	Transform transform_;//è‡ªåˆ†ã®Transform
-	GameObject* pParent_;//è¦ªã®ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆ
-	std::string objectName_;//ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆã®åå‰
+	std::list<GameObject*> childList_;//qƒIƒuƒWƒFƒNƒg‚ÌƒŠƒXƒg
+	Transform transform_;//©•ª‚ÌTransform
+	GameObject* pParent_;//e‚ÌƒIƒuƒWƒFƒNƒg
+	std::string objectName_;//ƒIƒuƒWƒFƒNƒg‚Ì–¼‘O
+public:
+	void  AddChild(GameObject* child);
+	void  UpdateChilds();
+	void  DrawChilds();
+	void  ReleaseChilds();
 };
+
+
+//ƒIƒuƒWƒFƒNƒg‚ğì¬‚·‚éƒeƒ“ƒvƒŒ[ƒg
+//Player* p = Instantiate<Player>(stage);
+//‚±‚ê‚ğ‚â‚è‚½‚¢I
+template <class T>
+T* Instantiate(GameObject* pParent)
+{
+	T* pNewObject = new T(pParent);
+	if (pParent != nullptr)
+	{
+		pParent->AddChild(pNewObject);
+	}
+	pNewObject->Initialize();
+	return pNewObject;
+}

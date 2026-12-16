@@ -1,5 +1,10 @@
 #include "Player.h"
 
+Player::Player(GameObject* parent)
+	:GameObject(parent, "Player")
+{
+}
+
 Player::Player(GameObject* parent, const std::string& name)
 	:GameObject(parent, name)
 {}
@@ -14,7 +19,7 @@ void Player::Initialize()
 
 void Player::Update()
 {
-    // è§’åº¦ã¯åº¦ã§æŒ‡å®šã™ã‚‹ã€‚å€¤ã‚’æ›´æ–°ã—ã¦ã‹ã‚‰è¡Œåˆ—ã‚’è¨ˆç®—ã™ã‚‹ã€‚
+    // Šp“x‚Í“x‚Åw’è‚·‚éB’l‚ğXV‚µ‚Ä‚©‚çs—ñ‚ğŒvZ‚·‚éB
     if (Input::Key::IsPressed(VK_LEFT)) {
         transform_.rotate_.y += 0.5f;
         transform_.Calculation();
@@ -57,21 +62,21 @@ void Player::Update()
         transform_.Calculation();
     }
 
-    // Aãƒœã‚¿ãƒ³ã‚’æŠ¼ã—ã¦ã„ã‚‹é–“ 0.5rad/s ã§å›è»¢ã™ã‚‹
+    // Aƒ{ƒ^ƒ“‚ğ‰Ÿ‚µ‚Ä‚¢‚éŠÔ 0.5rad/s ‚Å‰ñ“]‚·‚é
     if (Input::Pad::IsPressed(GameInputGamepadA))
     {
         transform_.rotate_.y += 0.5f;
         transform_.Calculation();
     }
 
-    // Bãƒœã‚¿ãƒ³ã‚’æŠ¼ã—ãŸç¬é–“ ãƒªã‚»ãƒƒãƒˆ
+    // Bƒ{ƒ^ƒ“‚ğ‰Ÿ‚µ‚½uŠÔ ƒŠƒZƒbƒg
     if (Input::Pad::IsDown(GameInputGamepadB))
     {
         transform_.rotate_.y = 0.0f;
         transform_.Calculation();
     }
 
-    // Xãƒœã‚¿ãƒ³ã‚’é›¢ã—ãŸç¬é–“ã€€ï¼™ï¼åº¦å›è»¢
+    // Xƒ{ƒ^ƒ“‚ğ—£‚µ‚½uŠÔ@‚X‚O“x‰ñ“]
     if (Input::Pad::IsUp(GameInputGamepadX))
     {
         transform_.rotate_.y += 90.0f;

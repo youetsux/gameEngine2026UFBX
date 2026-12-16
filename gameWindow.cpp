@@ -16,6 +16,7 @@
 
 #include "Input.h"
 
+#include "RootObject.h"   
 #include "Player.h"
 
 
@@ -65,11 +66,26 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     HACCEL hAccelTable = LoadAccelerators(hInstance, MAKEINTRESOURCE(IDC_GAMEWINDOW));
 
     MSG msg = {};
+    //Rootobjectの実体を生成
+	RootObject* root = new RootObject();
+	root->Initialize();
+
+	//player = new Player(root, "Player");
+	//player->Initialize();// プレイヤーの初期化=Fbxモデルの読み込み
+
+	//Player* p2 = new Player(player, "Player2");
+	//Player* p3 = new Player(p2, "Player3");
+	//Player* p4 = new Player(p3, "Player4");
 
 
-	player = new Player(nullptr, "Player");
-	player->Initialize();// プレイヤーの初期化=Fbxモデルの読み込み
-
+	player = Instantiate<Player>(root);//テンプレート関数を使ってPlayerを生成する
+	player->SetPosition({ 0.0f, 0.0f, 0.0f });//プレイヤーの位置を設定する
+    Player* p2 = Instantiate<Player>(player);//テンプレート関数を使ってPlayerを生成する
+	p2->SetPosition({ 0.2f, 0.0f, 0.0f });//プレイヤーの位置を設定する   
+    Player* p3 = Instantiate<Player>(p2);//テンプレート関数を使ってPlayerを生成する
+	p3->SetPosition({ 0.4f, 0.0f, 0.0f });//プレイヤーの位置を設定する
+    Player* p4 = Instantiate<Player>(p3);//テンプレート関数を使ってPlayerを生成する
+	p4->SetPosition({ -0.4f, 0.0f, 0.0f });//プレイヤーの位置を設定する
     // メイン メッセージ ループ:
     while (msg.message != WM_QUIT)
     {
@@ -85,20 +101,25 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             Camera::SetTarget(XMVectorSet(0, 0, 0, 0));    //カメラの焦点
 
             Input::Update();
+            
+			root->UpdateChilds();//RootObjectの子オブジェクトを更新する
+
             Camera::Update();
-            player->Update();
+            //player->Update();
 
    
 
             Direct3D::BeginDraw();
 
-			player->Draw();
-
+			//player->Draw();
+			root->DrawChilds();//RootObjectの子オブジェクトを描画する
             Direct3D::EndDraw();   // 描画終了
 
         }
     }
-
+	root->ReleaseChilds();//RootObjectの子オブジェクトを解放する
+	
+    Input::Release(); // 入力の解放
     Direct3D::Release(); // Direct3D 11 の解放
 
     return (int)msg.wParam;
