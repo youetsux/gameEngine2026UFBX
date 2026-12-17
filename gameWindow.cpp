@@ -80,11 +80,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 
 	player = Instantiate<Player>(root);//テンプレート関数を使ってPlayerを生成する
 	player->SetPosition({ 0.0f, 0.0f, 0.0f });//プレイヤーの位置を設定する
-    Player* p2 = Instantiate<Player>(player);//テンプレート関数を使ってPlayerを生成する
+    Player* p2 = Instantiate<Player>(root);//テンプレート関数を使ってPlayerを生成する
 	p2->SetPosition({ 0.2f, 0.0f, 0.0f });//プレイヤーの位置を設定する   
-    Player* p3 = Instantiate<Player>(p2);//テンプレート関数を使ってPlayerを生成する
+    Player* p3 = Instantiate<Player>(root);//テンプレート関数を使ってPlayerを生成する
 	p3->SetPosition({ 0.4f, 0.0f, 0.0f });//プレイヤーの位置を設定する
-    Player* p4 = Instantiate<Player>(p3);//テンプレート関数を使ってPlayerを生成する
+    Player* p4 = Instantiate<Player>(root);//テンプレート関数を使ってPlayerを生成する
 	p4->SetPosition({ -0.4f, 0.0f, 0.0f });//プレイヤーの位置を設定する
     // メイン メッセージ ループ:
     while (msg.message != WM_QUIT)
@@ -103,11 +103,21 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
             Input::Update();
             
 			root->UpdateChilds();//RootObjectの子オブジェクトを更新する
+			root->DeleteDeadChilds();//RootObjectの子オブジェクトの中身を削除する
 
             Camera::Update();
             //player->Update();
 
-   
+			if (Input::Key::IsDown(VK_SPACE))
+			{
+                p2->KillMe();
+			}
+			if (Input::Key::IsDown('K'))
+			{
+				GameObject* p = root->FindObject("Player");
+                if(p)
+					p->KillMe();
+			}
 
             Direct3D::BeginDraw();
 

@@ -26,6 +26,16 @@ public:
 	void  UpdateChilds();
 	void  DrawChilds();
 	void  ReleaseChilds();
+	void  KillMe();//自分を削除する
+	bool  IsDead() { return isDead_; }
+	void  DeleteDeadChilds();//死んでいる子オブジェクトを削除する
+
+	GameObject* GetRootObject();
+	GameObject* FindObjectByNameFromChilds(const std::string& name);
+	GameObject* FindObject(const std::string& name);
+
+private:
+	bool isDead_;
 };
 
 
